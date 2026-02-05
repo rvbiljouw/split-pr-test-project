@@ -1,5 +1,7 @@
 // Payment service - integrates with payment processor
 
+import { logger } from '../utils/logger';
+
 export interface PaymentResult {
   success: boolean;
   transactionId?: string;
@@ -14,30 +16,50 @@ export interface PaymentDetails {
 }
 
 export async function processPayment(details: PaymentDetails): Promise<PaymentResult> {
-  // TODO: Integrate with real payment processor (Stripe, etc.)
-  console.log('Processing payment:', details);
+  logger.info('Processing payment', { customerId: details.customerId, amount: details.amount });
 
-  // Simulate payment processing
+  // Validate amount
   if (details.amount <= 0) {
+    logger.warn('Invalid payment amount', { amount: details.amount });
     return { success: false, error: 'Invalid amount' };
   }
 
-  // Simulate random failures for testing
+  // Simulate payment processing delay
+  await new Promise(resolve => setTimeout(resolve, 100));
+
+  // Simulate random failures for testing (10% failure rate)
   if (Math.random() < 0.1) {
+    logger.error('Payment processor unavailable', { customerId: details.customerId });
     return { success: false, error: 'Payment processor unavailable' };
   }
 
+  const transactionId = `txn_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+  logger.info('Payment processed successfully', { transactionId, customerId: details.customerId });
+
   return {
     success: true,
-    transactionId: `txn_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    transactionId,
   };
 }
 
 export async function refundPayment(transactionId: string): Promise<PaymentResult> {
-  console.log('Refunding payment:', transactionId);
+  logger.info('Processing refund', { transactionId });
+
+  // Simulate processing delay
+  await new Promise(resolve => setTimeout(resolve, 50));
+
+  const refundId = `refund_${transactionId}`;
+
+  logger.info('Refund processed successfully', { refundId });
 
   return {
     success: true,
-    transactionId: `refund_${transactionId}`,
+    transactionId: refundId,
   };
+}
+
+export async function validatePaymentMethod(method: string): Promise<boolean> {
+  const validMethods = ['card', 'bank_transfer', 'wallet'];
+  return validMethods.includes(method);
 }
